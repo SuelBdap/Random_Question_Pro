@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random Question_Firebase</title>
+<style>
+:root{
+  --bg: #f0f8ff;
+  --card-bg: #fff;
+  --button-bg: #4ade80;
+  --button-hover: #22c55e;
+  --button-del: #f87171;
+  --text-color: #0f172a;
+  --muted: #475569;
+}
+body{
+  display:flex;flex-direction:column;align-items:center;gap:18px;
+  padding:20px;background: var(--bg);color: var(--text-color);
+  font-family: Inter, system-ui, Segoe UI, Roboto, Helvetica, Arial;
+}
+h1{margin:0;font-size:22px;color:#3b82f6;}
+.grid{display:flex;flex-wrap:wrap;gap:8px;width:100%;max-width:720px;}
+button.num, button#changeTitleBtn{min-width:48px;padding:8px;border-radius:8px;border:none;background: var(--button-bg);color:#fff;cursor:pointer;font-weight:600;transition: background 0.2s;}
+button.num:hover, button#changeTitleBtn:hover{background: var(--button-hover);}
+#questionCard{width:100%;max-width:720px;padding:16px;border-radius:12px;background: var(--card-bg);box-shadow:0 6px 18px rgba(15,23,42,0.06);min-height:80px;color: var(--text-color);}
+input[type=text], input[type=number]{padding:8px;border-radius:8px;border:1px solid #e5e7eb;flex:1;}
+.small{font-size:13px;color: var(--muted);}
+.footer{max-width:720px;width:100%;text-align:left;color:#334155;}
+ul{list-style:none;padding:0;margin:0;max-width:720px;width:100%;display:none;}
+li{background: var(--card-bg);margin:6px 0;padding:8px 12px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 6px rgba(15,23,42,0.05);}
+li button{border:none;background: var(--button-del);color:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;transition: background 0.2s;}
+li button:hover{background:#ef4444;}
+#toggleList{background:#3b82f6;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;transition: background 0.2s;margin-bottom:8px;}
+#toggleList:hover{background:#2563eb;}
+.muted{color: var(--muted);font-size:13px;}
+.row{display:flex;gap:8px;align-items:center;}
+@media(max-width:520px){.row{flex-direction:column;align-items:stretch}.grid{gap:6px}button.num, button#changeTitleBtn{min-width:40px;padding:8px;}}
+</style>
+</head>
+<body>
+
+<h1 id="mainTitle">Random Question</h1>
+<div class="small"></div>
+
+<div class="grid" id="buttons" aria-live="polite"></div>
+<div id="questionCard">Chưa có câu hỏi.</div>
+
+<div class="row" style="gap:8px; flex-wrap:wrap;">
+  <button id="openAddQ">Thêm câu hỏi</button>
+  <button id="clearQ">Xóa tất cả</button>
+</div>
+
+<div class="row" style="gap:8px;">
+  <button id="toggleList">Hiện danh sách câu hỏi</button>
+  <button id="changeTitleBtn">Đổi tiêu đề</button>
+</div>
+
+<ul id="list"></ul>
+<div class="footer">Tổng số câu hỏi: <span id="count">0</span> <span class="muted"></span></div>
+
+<!-- Modal Nhập/Chỉnh sửa -->
+<div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); justify-content:center; align-items:center; z-index:999;">
+  <div style="background:#fff; padding:20px; border-radius:12px; width:90%; max-width:400px; box-shadow:0 6px 20px rgba(0,0,0,0.15);">
+    <h2 id="modalTitle">Chỉnh sửa</h2>
+    <div id="modalNumberContainer" style="margin-top:8px; display:none;">
+      <label for="modalNumber">Số thứ tự:</label>
+      <input id="modalNumber" type="number" min="1" placeholder="VD: 1, 2, 3..." style="width:100%; padding:8px; border:1px solid #ddd; border-radius:8px; margin-top:4px;">
+    </div>
+    <label for="modalInput" style="display:block; margin-top:10px;">Nội dung:</label>
+    <input id="modalInput" type="text" placeholder="Nhập nội dung..." style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; margin-top:4px;">
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+      <button id="modalCancel" style="background:#9ca3af; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer;">Hủy</button>
+      <button id="modalSave" style="background:#3b82f6; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer;">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xác nhận Xóa -->
+<div id="confirmModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); justify-content:center; align-items:center; z-index:1000;">
+  <div style="background:#fff; padding:20px; border-radius:12px; width:90%; max-width:400px; box-shadow:0 6px 20px rgba(0,0,0,0.15); text-align:center;">
+    <p id="confirmText" style="margin-bottom:16px;">Xác nhận xóa?</p>
+    <button id="confirmNo" style="background:#9ca3af; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; margin-right:8px;">Hủy</button>
+    <button id="confirmYes" style="background:#ef4444; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer;">Xóa</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyD99IDZZ4_H6Kx2VszQwsmkQhLwVjEBAhI",
+  authDomain: "random-question-37c16.firebaseapp.com",
+  databaseURL: "https://random-question-37c16-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "random-question-37c16",
+  storageBucket: "random-question-37c16.firebasestorage.app",
+  messagingSenderId: "609626148558",
+  appId: "1:609626148558:web:164d526ab33e10aded8a9f",
+  measurementId: "G-5RN3T52TXM"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let questionsMap = {};
+let shownId = null;
+
+const buttonsEl = document.getElementById('buttons');
+const listEl = document.getElementById('list');
+const toggleBtn = document.getElementById('toggleList');
+const card = document.getElementById('questionCard');
+const mainTitle = document.getElementById('mainTitle');
+
+// Modal Xóa
+const confirmModal = document.getElementById('confirmModal');
+const confirmText = document.getElementById('confirmText');
+const confirmYes = document.getElementById('confirmYes');
+const confirmNo = document.getElementById('confirmNo');
+let deleteTargetId = null;
+let clearAllConfirm = false;
+
+function showConfirmDelete(id){
+  deleteTargetId = id;
+  clearAllConfirm = false;
+  confirmText.textContent = 'Bạn có chắc muốn xóa câu hỏi số ' + id + ' ?';
+  confirmModal.style.display = 'flex';
+}
+
+function showConfirmClearAll(){
+  deleteTargetId = null;
+  clearAllConfirm = true;
+  confirmText.textContent = 'Bạn có chắc muốn xóa toàn bộ danh sách câu hỏi?';
+  confirmModal.style.display = 'flex';
+}
+
+confirmNo.addEventListener('click', ()=>{
+  confirmModal.style.display = 'none';
+  deleteTargetId = null;
+  clearAllConfirm = false;
+});
+
+confirmYes.addEventListener('click', ()=>{
+  if(deleteTargetId !== null){
+    set(ref(db,'questions/'+deleteTargetId), null);
+    deleteTargetId = null;
+  } else if(clearAllConfirm){
+    set(ref(db,'questions/'), {});
+    card.textContent = 'Danh sách trống.';
+    shownId = null;
+    clearAllConfirm = false;
+  }
+  confirmModal.style.display = 'none';
+});
+
+// --- Danh sách câu hỏi ---
+function escapeHtml(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function sortedKeys(){return Object.keys(questionsMap).map(Number).sort((a,b)=>a-b);}
+
+function renderButtons(){
+  buttonsEl.innerHTML='';
+  const keys=sortedKeys();
+  if(keys.length===0){buttonsEl.innerHTML='<div class="muted">(chưa có câu hỏi)</div>'}
+  keys.forEach(k=>{
+    const b=document.createElement('button');
+    b.className='num'; b.textContent=k; b.setAttribute('data-id',k);
+    b.addEventListener('click',()=>toggleQuestion(k));
+    buttonsEl.appendChild(b);
+  });
+  document.getElementById('count').textContent=keys.length;
+}
+
+function renderList() {
+  listEl.innerHTML = '';
+  const keys = sortedKeys();
+  keys.forEach(k => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.innerHTML = `<strong>${k}.</strong> ${escapeHtml(questionsMap[k])}`;
+
+    const editBtn = document.createElement('button');
+    editBtn.textContent = 'Chỉnh sửa';
+    editBtn.style.background = '#60a5fa';
+    editBtn.style.marginRight = '6px';
+    editBtn.addEventListener('click', () => openModal('question', questionsMap[k], k));
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Xóa';
+    delBtn.addEventListener('click', ()=>showConfirmDelete(k));
+
+    const btnGroup = document.createElement('div');
+    btnGroup.appendChild(editBtn);
+    btnGroup.appendChild(delBtn);
+
+    li.appendChild(span);
+    li.appendChild(btnGroup);
+    listEl.appendChild(li);
+  });
+}
+
+// --- Hiển thị câu hỏi ---
+function toggleQuestion(id){
+  const key=String(id);
+  if(shownId===key){ card.textContent=''; shownId=null; }
+  else{ card.innerHTML=`<strong>Câu ${escapeHtml(key)}:</strong><div style='margin-top:8px'>${escapeHtml(questionsMap[key])}</div>`; shownId=key; }
+}
+
+// --- Modal Thêm/Chỉnh sửa ---
+const modal = document.getElementById('editModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalInput = document.getElementById('modalInput');
+const modalNumberContainer = document.getElementById('modalNumberContainer');
+const modalNumber = document.getElementById('modalNumber');
+const modalSave = document.getElementById('modalSave');
+const modalCancel = document.getElementById('modalCancel');
+
+let modalType = null;
+let editTargetId = null;
+
+function openModal(type, currentText = '', id = null){
+  modalType = type;
+  editTargetId = id;
+  modal.style.display = 'flex';
+  modalInput.value = currentText || '';
+  modalNumberContainer.style.display = (type==='add')?'block':'none';
+  if(type==='title') modalTitle.textContent='Chỉnh sửa tiêu đề';
+  else if(type==='question') modalTitle.textContent=`Chỉnh sửa câu hỏi số ${id}`;
+  else if(type==='add'){ modalTitle.textContent='Thêm câu hỏi mới'; modalInput.value=''; modalNumber.value=''; }
+  modalInput.focus();
+}
+
+function closeModal(){
+  modal.style.display='none';
+  modalType=null;
+  editTargetId=null;
+  modalInput.value='';
+  modalNumber.value='';
+}
+
+// --- Lưu dữ liệu ---
+modalSave.addEventListener('click', ()=>{
+  const text = modalInput.value.trim();
+  const num = modalNumber.value.trim();
+
+  if(modalType==='title'){
+    if(!text) return alert('Tiêu đề không được để trống!');
+    mainTitle.textContent=text;
+  } else if(modalType==='question' && editTargetId!==null){
+    if(!text) return alert('Nội dung không được để trống!');
+    set(ref(db,'questions/'+editTargetId), text);
+  } else if(modalType==='add'){
+    if(!num || !Number.isInteger(Number(num)) || Number(num)<=0) return alert('Số thứ tự phải là số nguyên dương!');
+    if(!text) return alert('Nội dung câu hỏi không được để trống!');
+    if(questionsMap[num]) return alert('Số thứ tự này đã tồn tại!');
+    set(ref(db,'questions/'+num), text);
+  }
+
+  closeModal();
+});
+
+// --- Phím Enter/Esc ---
+modalInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter') modalSave.click();
+  else if(e.key==='Escape') closeModal();
+});
+modalNumber.addEventListener('keydown', e=>{
+  if(e.key==='Enter') modalSave.click();
+  else if(e.key==='Escape') closeModal();
+});
+
+// --- Nút thao tác ---
+document.getElementById('openAddQ').addEventListener('click', ()=>openModal('add'));
+document.getElementById('changeTitleBtn').addEventListener('click', ()=>openModal('title', mainTitle.textContent));
+document.getElementById('clearQ').addEventListener('click', showConfirmClearAll);
+
+// --- Toggle danh sách ---
+toggleBtn.addEventListener('click', ()=>{
+  const visible = listEl.style.display === 'block';
+  listEl.style.display = visible?'none':'block';
+  toggleBtn.textContent = visible?'Hiện danh sách câu hỏi':'Ẩn danh sách câu hỏi';
+});
+
+// --- Firebase Realtime ---
+const questionsRef = ref(db,'questions/');
+onValue(questionsRef, snapshot=>{
+  questionsMap = snapshot.val() || {};
+  renderButtons();
+  renderList();
+});
+</script>
+</body>
+</html>
